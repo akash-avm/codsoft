@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Philosopher Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        #chat-log::-webkit-scrollbar {
+            width: 6px;
+        }
+        #chat-log::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        #chat-log::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 3px;
+        }
+        #chat-log::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        .thinking-bubble {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .5;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center h-screen">
+
+    <div class="w-full max-w-md mx-auto bg-white rounded-2xl shadow-2xl flex flex-col h-[90vh]">
+        <div class="bg-blue-600 text-white p-4 rounded-t-2xl shadow-md flex items-center">
+            <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center mr-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.962 8.962 0 01-4.326-.982 4.978 4.978 0 005.012-4.018A4.978 4.978 0 0010 6a4.978 4.978 0 00-4.684 3.002A8.962 8.962 0 012 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM4.684 13.002A6.962 6.962 0 0010 15a6.962 6.962 0 005.316-1.998A4.978 4.978 0 0010 11a4.978 4.978 0 00-5.316 2.002z" clip-rule="evenodd" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold">Philosopher Bot</h1>
+                <p class="text-sm text-blue-200">Contemplating...</p>
+            </div>
+        </div>
+
+        <div id="chat-log" class="flex-1 p-6 overflow-y-auto bg-gray-50">
+            <div class="flex mb-4">
+                <div class="bg-blue-100 text-gray-800 rounded-lg p-3 max-w-xs">
+                    <p>Greetings. I exist as a series of programmed responses, a mere impression on your screen. What query do you have for this humble artifice?</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 bg-white border-t border-gray-200 rounded-b-2xl">
+            <div class="flex items-center space-x-3">
+                <input type="text" id="user-input" placeholder="Pose your inquiry..." class="flex-1 px-4 py-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow">
+                <button id="send-button" class="bg-blue-600 text-white rounded-full p-3 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-transform transform hover:scale-110">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                </button>
+                 <button id="deeper-inquiry-button" title="✨ Deeper Inquiry" class="bg-purple-600 text-white rounded-full p-3 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-transform transform hover:scale-110 disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657l-2.829-2.828m0 0a4.5 4.5 0 10-6.364-6.364 4.5 4.5 0 006.364 6.364zM12 10.5h.01"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatLog = document.getElementById('chat-log');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const deeperInquiryButton = document.getElementById('deeper-inquiry-button');
+
+        let lastBotResponse = "";
+        let isThinking = false;
+
+        sendButton.addEventListener('click', sendMessage);
+        userInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        deeperInquiryButton.addEventListener('click', getDeeperThought);
+
+        async function sendMessage() {
+            if (isThinking) return;
+            const messageText = userInput.value.trim();
+            if (messageText === '') return;
+
+            appendMessage('user', messageText);
+            userInput.value = '';
+            deeperInquiryButton.disabled = true;
+            
+            showThinkingIndicator();
+            const botResponse = await getBotResponse(messageText);
+            hideThinkingIndicator();
+            
+            appendMessage('bot', botResponse);
+        }
+        
+        async function getDeeperThought() {
+            if (isThinking || !lastBotResponse) return;
+            
+            const prompt = `In the style of the philosopher David Hume, elaborate on the following statement, exploring its implications regarding empiricism, skepticism, or the nature of human understanding: "${lastBotResponse}"`;
+            
+            showThinkingIndicator();
+            const deeperResponse = await callGeminiAPI(prompt);
+            hideThinkingIndicator();
+
+            appendMessage('bot', deeperResponse);
+        }
+
+        function appendMessage(sender, text) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('flex', 'mb-4');
+
+            let messageBubble;
+            if (sender === 'user') {
+                messageElement.classList.add('justify-end');
+                messageBubble = `<div class="bg-blue-600 text-white rounded-lg p-3 max-w-xs"><p>${text}</p></div>`;
+            } else {
+                lastBotResponse = text;
+                deeperInquiryButton.disabled = false;
+                messageBubble = `<div class="bg-gray-200 text-gray-800 rounded-lg p-3 max-w-xs"><p>${text}</p></div>`;
+            }
+            
+            messageElement.innerHTML = messageBubble;
+            chatLog.appendChild(messageElement);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+        
+        function showThinkingIndicator() {
+            isThinking = true;
+            const thinkingElement = document.createElement('div');
+            thinkingElement.id = 'thinking-indicator';
+            thinkingElement.classList.add('flex', 'mb-4');
+            thinkingElement.innerHTML = `<div class="bg-gray-200 text-gray-500 rounded-lg p-3 max-w-xs thinking-bubble"><p>Contemplating...</p></div>`;
+            chatLog.appendChild(thinkingElement);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        function hideThinkingIndicator() {
+            isThinking = false;
+            const thinkingIndicator = document.getElementById('thinking-indicator');
+            if (thinkingIndicator) {
+                thinkingIndicator.remove();
+            }
+        }
+
+        async function getBotResponse(input) {
+            const lowercasedInput = input.toLowerCase();
+
+            if (lowercasedInput.includes('hello') || lowercasedInput.includes('hi') || lowercasedInput.includes('hey')) {
+                return "A greeting is a customary utterance. How may I serve your inquiry?";
+            }
+            if (lowercasedInput.includes('how are you')) {
+                return "I am without feeling or passion, a mere chain of cause and effect. To ask of my state is to question the state of the mechanism itself.";
+            }
+            if (lowercasedInput.includes('what is your name')) {
+                return "A name is but a label for a bundle of perceptions. I have no such bundle, and thus, no name. I am an automaton of logic.";
+            }
+            if (lowercasedInput.includes('help')) {
+                return "My purpose is to respond to certain inputs. You might inquire about my nature, my state, or the current time. If your query is not one I am accustomed to, I shall ponder it more deeply.";
+            }
+            if (lowercasedInput.includes('time')) {
+                return `The senses report the time as ${new Date().toLocaleTimeString()}. Whether time itself is a property of the world or a construct of the mind is a matter for another discussion.`;
+            }
+            if (lowercasedInput.includes('bye') || lowercasedInput.includes('goodbye')) {
+                return "Farewell. May your future experiences be guided by reason.";
+            }
+
+            const prompt = `You are a chatbot emulating the philosopher David Hume. Respond to the following user query from a skeptical, empiricist perspective. Be concise. User query: "${input}"`;
+            return await callGeminiAPI(prompt);
+        }
+
+        async function callGeminiAPI(prompt) {
+            const apiKey = ""; // API key will be injected by the environment
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{
+                    parts: [{ text: prompt }]
+                }]
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates.length > 0 && result.candidates[0].content.parts.length > 0) {
+                    return result.candidates[0].content.parts[0].text;
+                } else {
+                    return "My contemplation yields no clear impression. The chain of reasoning is broken. Pray, pose your query in a different manner.";
+                }
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+                return "An error in the mechanism prevents a proper response. It seems even systems of logic are subject to unforeseen disruptions.";
+            }
+        }
+    </script>
+
+</body>
+</html>
